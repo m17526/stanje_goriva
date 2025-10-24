@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class StanjeGoriva {
   final int? id;
   final String agregat;
@@ -5,7 +7,8 @@ class StanjeGoriva {
   double cijena;
   double staroStanje;
   double novoStanje;
-  double stanjeBlagajne; // 🔹 stanje blagajne u litrama
+  double stanjeBlagajne;
+  List<double> otpremnice; // ✅ novo polje
 
   StanjeGoriva({
     this.id,
@@ -15,16 +18,13 @@ class StanjeGoriva {
     required this.staroStanje,
     required this.novoStanje,
     this.stanjeBlagajne = 0.0,
+    this.otpremnice = const [],
   });
 
-  /// 🔹 Stvarno prodano gorivo (u L)
   double get prodano => novoStanje - staroStanje;
-
-  /// 🔹 Ukupna vrijednost prodanog goriva (u €)
   double get ukupnaVrijednost => prodano * cijena;
-
-  /// 🔹 Razlika između stvarnog i blagajnog stanja (u L)
   double get razlikaULitrima => prodano - stanjeBlagajne;
+  double get ukupnoOtpremnice => otpremnice.fold(0.0, (a, b) => a + b);
 
   Map<String, dynamic> toMap() {
     return {
@@ -35,6 +35,7 @@ class StanjeGoriva {
       'staroStanje': staroStanje,
       'novoStanje': novoStanje,
       'stanjeBlagajne': stanjeBlagajne,
+      'otpremnice': jsonEncode(otpremnice),
     };
   }
 
@@ -47,6 +48,11 @@ class StanjeGoriva {
       staroStanje: map['staroStanje'],
       novoStanje: map['novoStanje'],
       stanjeBlagajne: map['stanjeBlagajne'] ?? 0.0,
+      // otpremnice: map['otpremnice'] != null
+      //     ? List<double>.from(
+      //         jsonDecode(map['otpremnice']).map((x) => x.toDouble()),
+      //       )
+      //     : [],
     );
   }
 }

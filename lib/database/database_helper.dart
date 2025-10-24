@@ -20,16 +20,18 @@ class DatabaseHelper {
         'ALTER TABLE stanje_goriva ADD COLUMN stanjeBlagajne REAL NOT NULL DEFAULT 0',
       );
     }
+    if (oldVersion < 3) {
+      await db.execute('ALTER TABLE stanje_goriva ADD COLUMN otpremnice TEXT');
+    }
   }
 
   Future<Database> _initDB(String filePath) async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
 
-    // return await openDatabase(path, version: 1, onCreate: _createDB);
     return await openDatabase(
       path,
-      version: 2, // povećano s 1 na 2
+      version: 3, // povećaj verziju
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -41,16 +43,17 @@ class DatabaseHelper {
     const typeReal = 'REAL NOT NULL';
 
     await db.execute('''
-      CREATE TABLE stanje_goriva (
-        id $typeInt,
-        agregat $typeText,
-        gorivo $typeText,
-        cijena $typeReal,
-        staroStanje $typeReal,
-        novoStanje $typeReal,
-        stanjeBlagajne $typeReal
-      )
-    ''');
+    CREATE TABLE stanje_goriva (
+      id $typeInt,
+      agregat $typeText,
+      gorivo $typeText,
+      cijena $typeReal,
+      staroStanje $typeReal,
+      novoStanje $typeReal,
+      stanjeBlagajne $typeReal,
+      otpremnice TEXT
+    )
+  ''');
   }
 
   /// Umetanje inicijalnih podataka iz agregati.dart ako je baza prazna

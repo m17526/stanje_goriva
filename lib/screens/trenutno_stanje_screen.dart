@@ -51,8 +51,18 @@ class TrenutnoStanjeScreen extends StatelessWidget {
               final vrijednostProdanog = ukupnoProdano * cijena;
 
               // Stanje blagajne (ako je postavljeno)
-              final stanjeBlagajneLitra = stavke.first.stanjeBlagajne ?? 0.0;
+              final stanjeBlagajneLitra = stavke.first.stanjeBlagajne;
               final stanjeBlagajneEur = stanjeBlagajneLitra * cijena;
+
+              // Otpremnice
+              final ukupnoOtpremnice = stavke.first.otpremnice.fold(
+                0.0,
+                (a, b) => a + b,
+              );
+
+              print("=======================================================");
+              print(stavke.first.otpremnice);
+              print(ukupnoOtpremnice);
 
               // Razlika
               final razlikaLitra = stanjeBlagajneLitra - ukupnoProdano;
@@ -87,6 +97,16 @@ class TrenutnoStanjeScreen extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+
+                      // 🔹 Otpremnica
+                      // Text(
+                      //   'Otpremnica: ${ukupnoOtpremnice.toStringAsFixed(2)} L ',
+                      //   // '(${vrijednostProdanog.toStringAsFixed(2)} €)',
+                      //   style: const TextStyle(
+                      //     fontSize: 16,
+                      //     fontWeight: FontWeight.w500,
+                      //   ),
+                      // ),
 
                       // 🔹 Stanje blagajne
                       Text(
