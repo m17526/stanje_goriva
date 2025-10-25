@@ -13,18 +13,37 @@ class AgregatiScreen extends StatefulWidget {
 }
 
 class _AgregatiScreenState extends State<AgregatiScreen> {
-  late Future<List<StanjeGoriva>> _stanja;
+  List<StanjeGoriva> _stanja = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _stanja = DatabaseHelper.instance.readAll();
+    _ucitajPodatke();
   }
 
-  void _refreshData() {
+  Future<void> _ucitajPodatke() async {
     setState(() {
-      _stanja = DatabaseHelper.instance.readAll();
+      _isLoading = true;
     });
+
+    try {
+      final podaci = await DatabaseHelper.instance.readAll();
+      setState(() {
+        _stanja = podaci;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Greška pri učitavanju podataka: $e');
+      setState(() {
+        _isLoading = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Greška: $e')));
+      }
+    }
   }
 
   @override
@@ -35,11 +54,12 @@ class _AgregatiScreenState extends State<AgregatiScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
-            onPressed: () {
-              Navigator.push(
+            onPressed: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const PostavkeScreen()),
-              ).then((_) => _refreshData());
+              );
+              _ucitajPodatke();
             },
           ),
           IconButton(
@@ -51,58 +71,64 @@ class _AgregatiScreenState extends State<AgregatiScreen> {
               );
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _ucitajPodatke,
+          ),
         ],
       ),
-      body: FutureBuilder<List<StanjeGoriva>>(
-        future: _stanja,
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final podaci = snapshot.data!;
-          if (podaci.isEmpty) {
-            return const Center(child: Text('Nema podataka u bazi.'));
-          }
-          return ListView.builder(
-            itemCount: podaci.length,
-            itemBuilder: (context, index) {
-              final stanje = podaci[index];
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: ListTile(
-                  title: Text(
-                    '${stanje.agregat} - ${stanje.gorivo.toUpperCase()}',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _stanja.isEmpty
+          ? const Center(
+              child: Text(
+                'Nema podataka u bazi.',
+                style: TextStyle(fontSize: 16),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _ucitajPodatke,
+              child: ListView.builder(
+                itemCount: _stanja.length,
+                itemBuilder: (context, index) {
+                  final stanje = _stanja[index];
+                  return Card(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                  ),
-                  subtitle: Text(
-                    'Prodano: ${stanje.prodano.toStringAsFixed(2)} L\n'
-                    // 'Blagajna: ${stanje.stanjeBlagajne.toStringAsFixed(2)} L\n'
-                    // 'Razlika: ${stanje.razlikaULitrima.toStringAsFixed(2)} L\n',
-                    'Cijena: ${stanje.cijena.toStringAsFixed(2)} €/L   /   ${(stanje.prodano * stanje.cijena).toStringAsFixed(2)} €',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-
-                  trailing: const Icon(Icons.edit),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => UnosNovogStanjaScreen(stanje: stanje),
+                    child: ListTile(
+                      title: Text(
+                        '${stanje.agregat} - ${stanje.gorivo.toUpperCase()}',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ).then((_) => _refreshData());
-                  },
-                ),
-              );
-            },
-          );
-        },
-      ),
+                      subtitle: Text(
+                        'Prodano: ${stanje.prodano.toStringAsFixed(2)} L\n'
+                        'Cijena: ${stanje.cijena.toStringAsFixed(2)} €/L   /   ${(stanje.prodano * stanje.cijena).toStringAsFixed(2)} €',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      trailing: const Icon(Icons.edit),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                UnosNovogStanjaScreen(stanje: stanje),
+                          ),
+                        );
+                        _ucitajPodatke();
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }

@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+// models/stanje_goriva_model.dart
 class StanjeGoriva {
   final int? id;
   final String agregat;
@@ -8,7 +7,7 @@ class StanjeGoriva {
   double staroStanje;
   double novoStanje;
   double stanjeBlagajne;
-  List<double> otpremnice; // ✅ novo polje
+  List<double> otpremnice; // 🔹 Lista izdanih količina goriva
 
   StanjeGoriva({
     this.id,
@@ -21,10 +20,18 @@ class StanjeGoriva {
     this.otpremnice = const [],
   });
 
+  /// 🔹 Stvarno prodano gorivo (u L)
   double get prodano => novoStanje - staroStanje;
+
+  /// 🔹 Ukupna vrijednost prodanog goriva (u €)
   double get ukupnaVrijednost => prodano * cijena;
+
+  /// 🔹 Razlika između stvarnog i blagajnog stanja (u L)
   double get razlikaULitrima => prodano - stanjeBlagajne;
-  double get ukupnoOtpremnice => otpremnice.fold(0.0, (a, b) => a + b);
+
+  /// 🔹 Ukupna količina iz otpremnica
+  double get ukupnoOtpremnice =>
+      otpremnice.fold(0.0, (sum, item) => sum + item);
 
   Map<String, dynamic> toMap() {
     return {
@@ -35,24 +42,31 @@ class StanjeGoriva {
       'staroStanje': staroStanje,
       'novoStanje': novoStanje,
       'stanjeBlagajne': stanjeBlagajne,
-      'otpremnice': jsonEncode(otpremnice),
+      'otpremnice': otpremnice.join(','), // spremamo kao CSV string
     };
   }
 
   factory StanjeGoriva.fromMap(Map<String, dynamic> map) {
+    final otpremniceStr = (map['otpremnice'] ?? '').toString().trim();
+
+    final otpremniceList = otpremniceStr.isEmpty
+        ? <double>[]
+        : otpremniceStr
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty) // ⬅️ filtrira prazne
+              .map((e) => double.tryParse(e) ?? 0.0) // ⬅️ sprječava crash
+              .toList();
+
     return StanjeGoriva(
       id: map['id'],
       agregat: map['agregat'],
       gorivo: map['gorivo'],
-      cijena: map['cijena'],
-      staroStanje: map['staroStanje'],
-      novoStanje: map['novoStanje'],
-      stanjeBlagajne: map['stanjeBlagajne'] ?? 0.0,
-      // otpremnice: map['otpremnice'] != null
-      //     ? List<double>.from(
-      //         jsonDecode(map['otpremnice']).map((x) => x.toDouble()),
-      //       )
-      //     : [],
+      cijena: (map['cijena'] ?? 0).toDouble(),
+      staroStanje: (map['staroStanje'] ?? 0).toDouble(),
+      novoStanje: (map['novoStanje'] ?? 0).toDouble(),
+      stanjeBlagajne: (map['stanjeBlagajne'] ?? 0).toDouble(),
+      otpremnice: otpremniceList,
     );
   }
 }

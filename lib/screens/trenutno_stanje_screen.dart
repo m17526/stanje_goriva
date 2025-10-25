@@ -54,19 +54,21 @@ class TrenutnoStanjeScreen extends StatelessWidget {
               final stanjeBlagajneLitra = stavke.first.stanjeBlagajne;
               final stanjeBlagajneEur = stanjeBlagajneLitra * cijena;
 
-              // Otpremnice
-              final ukupnoOtpremnice = stavke.first.otpremnice.fold(
+              // 🔹 Ukupno otpremnice (iz prvog zapisa jer su iste za sve agregate istog goriva)
+              final ukupnoOtpremnice = stavke.first.otpremnice.fold<double>(
                 0.0,
-                (a, b) => a + b,
+                (sum, o) => sum + o,
               );
+              final vrijednostOtpremnica = ukupnoOtpremnice * cijena;
 
-              print("=======================================================");
-              print(stavke.first.otpremnice);
-              print(ukupnoOtpremnice);
+              // 🔹 Razlika (stanje blagajne - prodano + otpremnice)
+              var razlikaLitra =
+                  stanjeBlagajneLitra - ukupnoProdano + ukupnoOtpremnice;
+              var razlikaEur = razlikaLitra * cijena;
 
-              // Razlika
-              final razlikaLitra = stanjeBlagajneLitra - ukupnoProdano;
-              final razlikaEur = razlikaLitra * cijena;
+              // 🔹 Ispravi -0.00 u 0.00
+              if (razlikaLitra.abs() < 0.001) razlikaLitra = 0.0;
+              if (razlikaEur.abs() < 0.001) razlikaEur = 0.0;
 
               // Agregati (npr. 3, 6)
               final agregati = stavke.map((s) => s.agregat).toList().join(', ');
@@ -98,15 +100,17 @@ class TrenutnoStanjeScreen extends StatelessWidget {
                         ),
                       ),
 
-                      // 🔹 Otpremnica
-                      // Text(
-                      //   'Otpremnica: ${ukupnoOtpremnice.toStringAsFixed(2)} L ',
-                      //   // '(${vrijednostProdanog.toStringAsFixed(2)} €)',
-                      //   style: const TextStyle(
-                      //     fontSize: 16,
-                      //     fontWeight: FontWeight.w500,
-                      //   ),
-                      // ),
+                      // 🔹 Otpremnice
+                      if (ukupnoOtpremnice > 0)
+                        Text(
+                          'Otpremnice: ${ukupnoOtpremnice.toStringAsFixed(2)} L '
+                          '(${vrijednostOtpremnica.toStringAsFixed(2)} €)',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.blue,
+                          ),
+                        ),
 
                       // 🔹 Stanje blagajne
                       Text(
@@ -141,6 +145,41 @@ class TrenutnoStanjeScreen extends StatelessWidget {
                               : (razlikaEur > 0 ? Colors.orange : Colors.red),
                         ),
                       ),
+
+                      // 🔹 Detalji otpremnica (opcionalno)
+                      if (stavke.first.otpremnice.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: const Text(
+                              'Detalji otpremnica',
+                              style: TextStyle(fontSize: 14),
+                            ),
+                            children: [
+                              ...stavke.first.otpremnice.asMap().entries.map((
+                                entry,
+                              ) {
+                                final idx = entry.key;
+                                final val = entry.value;
+                                return ListTile(
+                                  dense: true,
+                                  leading: CircleAvatar(
+                                    radius: 12,
+                                    child: Text(
+                                      '${idx + 1}',
+                                      style: const TextStyle(fontSize: 10),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    '${val.toStringAsFixed(2)} L (${(val * cijena).toStringAsFixed(2)} €)',
+                                    style: const TextStyle(fontSize: 14),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
